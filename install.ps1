@@ -1,0 +1,81 @@
+# Instalador de aiSuited para Windows (64 bits).
+#
+#   irm https://github.com/fastestShipper/aisuited-descargas/releases/latest/download/install.ps1 | iex
+#
+# No pide permisos de administrador: el instalador de aiSuited es por usuario.
+#
+# Variables opcionales (definelas antes, por ejemplo: $env:AISUITED_VERSION = '0.2.4'):
+#   AISUITED_VERSION   fija una version (por defecto, la ultima)
+#   AISUITED_BASE_URL  carpeta con los archivos de la version (para pruebas o un espejo)
+#
+# Todo vive dentro de una funcion para que un guion cortado a medias no ejecute nada.
+
+function Install-AiSuited {
+    $ErrorActionPreference = 'Stop'
+    $ProgressPreference = 'SilentlyContinue'
+    try {
+        [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+    } catch { }
+
+    $repo  = 'fastestShipper/aisuited-descargas'
+    $asset = 'aiSuited-windows-x64-setup.exe'
+
+    if ($env:OS -ne 'Windows_NT') {
+        throw 'Este instalador es para Windows. En Linux usa el comando de curl.'
+    }
+    if (-not [Environment]::Is64BitOperatingSystem) {
+        throw 'aiSuited necesita un Windows de 64 bits.'
+    }
+
+    if ($env:AISUITED_BASE_URL) {
+        $base = $env:AISUITED_BASE_URL.TrimEnd('/')
+    } elseif ($env:AISUITED_VERSION) {
+        $v = $env:AISUITED_VERSION.TrimStart('v')
+        if ($v -notmatch '^[0-9A-Za-z._-]+$') { throw "AISUITED_VERSION no es valida: $($env:AISUITED_VERSION)" }
+        $base = "https://github.com/$repo/releases/download/v$v"
+    } else {
+        $base = "https://github.com/$repo/releases/latest/download"
+    }
+
+    $tmp = Join-Path ([IO.Path]::GetTempPath()) ('aisuited-' + [guid]::NewGuid().ToString('N'))
+    New-Item -ItemType Directory -Path $tmp | Out-Null
+    try {
+        $sumsPath = Join-Path $tmp 'SHA256SUMS'
+        $exePath  = Join-Path $tmp $asset
+
+        Write-Host 'Descargando aiSuited...'
+        Invoke-WebRequest -Uri "$base/SHA256SUMS" -OutFile $sumsPath -UseBasicParsing
+        Invoke-WebRequest -Uri "$base/$asset" -OutFile $exePath -UseBasicParsing
+
+        $want = $null
+        foreach ($line in ((Get-Content -LiteralPath $sumsPath -Raw) -split "`r?`n")) {
+            if ($line -match '^\s*([0-9A-Fa-f]{64})\s+\*?(.+?)\s*$' -and $Matches[2] -eq $asset) {
+                $want = $Matches[1].ToLowerInvariant()
+                break
+            }
+        }
+        if (-not $want) { throw "SHA256SUMS no incluye $asset." }
+        $got = (Get-FileHash -LiteralPath $exePath -Algorithm SHA256).Hash.ToLowerInvariant()
+        if ($got -ne $want) {
+            throw "La suma de $asset no coincide (esperada $want, obtenida $got). No se instalo nada."
+        }
+        Write-Host 'Descarga comprobada (SHA256).'
+
+        Write-Host 'Instalando...'
+        $p = Start-Process -FilePath $exePath -ArgumentList '/S' -Wait -PassThru
+        if ($p.ExitCode -ne 0) { throw "El instalador termino con el codigo $($p.ExitCode)." }
+
+        Write-Host ''
+        Write-Host 'aiSuited quedo instalado. Abrelo desde el menu Inicio.'
+        if ($env:LOCALAPPDATA) {
+            $exe = Join-Path $env:LOCALAPPDATA 'aiSuited\aisuited.exe'
+            if (Test-Path -LiteralPath $exe) { Write-Host "Programa: $exe" }
+        }
+        Write-Host 'Para quitarlo: Configuracion > Aplicaciones > aiSuited (tus manos y tu biblioteca no se borran).'
+    }
+    finally {
+        Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction SilentlyContinue
+    }
+}
+
+Install-AiSuited
