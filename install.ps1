@@ -1,12 +1,20 @@
 # Instalador de aiSuited para Windows (64 bits).
 #
-#   irm https://github.com/fastestShipper/aisuited-descargas/releases/latest/download/install.ps1 | iex
+#   aiSuited        irm https://aisuited.app/install.ps1 | iex
+#   aiSuited Lite   irm https://aisuited.app/lite.ps1 | iex
+#
+# aiSuited Lite es la interfaz Ultra Light (sin transparencias ni animaciones) para
+# computadoras con pocos recursos. Lee las mismas manos y calcula las mismas stats.
+# Las dos se pueden tener instaladas a la vez.
 #
 # No pide permisos de administrador: el instalador de aiSuited es por usuario.
 #
-# Variables opcionales (definelas antes, por ejemplo: $env:AISUITED_VERSION = '0.2.4'):
+# Variables opcionales (definelas antes, por ejemplo: $env:AISUITED_VERSION = '0.3.0'):
 #   AISUITED_VERSION   fija una version (por defecto, la ultima)
 #   AISUITED_BASE_URL  carpeta con los archivos de la version (para pruebas o un espejo)
+#
+# Los archivos se descargan de https://github.com/fastestShipper/aisuited-descargas/releases
+# y se comprueban con su suma SHA-256 antes de instalar nada.
 #
 # Todo vive dentro de una funcion para que un guion cortado a medias no ejecute nada.
 
@@ -17,14 +25,21 @@ function Install-AiSuited {
         [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
     } catch { }
 
-    $repo  = 'fastestShipper/aisuited-descargas'
-    $asset = 'aiSuited-windows-x64-setup.exe'
+    # La unica diferencia entre install.ps1 y lite.ps1 es esta linea (lite.ps1 sale de generar-lite.sh).
+    $edicion = 'aisuited'
+
+    $repo = 'fastestShipper/aisuited-descargas'
+    if ($edicion -eq 'lite') {
+        $nombre = 'aiSuited Lite'; $asset = 'aiSuited-Lite-windows-x64-setup.exe'; $exeName = 'aisuited-lite.exe'
+    } else {
+        $nombre = 'aiSuited'; $asset = 'aiSuited-windows-x64-setup.exe'; $exeName = 'aisuited.exe'
+    }
 
     if ($env:OS -ne 'Windows_NT') {
         throw 'Este instalador es para Windows. En Linux usa el comando de curl.'
     }
     if (-not [Environment]::Is64BitOperatingSystem) {
-        throw 'aiSuited necesita un Windows de 64 bits.'
+        throw "$nombre necesita un Windows de 64 bits."
     }
 
     if ($env:AISUITED_BASE_URL) {
@@ -43,7 +58,7 @@ function Install-AiSuited {
         $sumsPath = Join-Path $tmp 'SHA256SUMS'
         $exePath  = Join-Path $tmp $asset
 
-        Write-Host 'Descargando aiSuited...'
+        Write-Host "Descargando $nombre..."
         Invoke-WebRequest -Uri "$base/SHA256SUMS" -OutFile $sumsPath -UseBasicParsing
         Invoke-WebRequest -Uri "$base/$asset" -OutFile $exePath -UseBasicParsing
 
@@ -66,12 +81,12 @@ function Install-AiSuited {
         if ($p.ExitCode -ne 0) { throw "El instalador termino con el codigo $($p.ExitCode)." }
 
         Write-Host ''
-        Write-Host 'aiSuited quedo instalado. Abrelo desde el menu Inicio.'
+        Write-Host "$nombre quedo instalado. Abrelo desde el menu Inicio."
         if ($env:LOCALAPPDATA) {
-            $exe = Join-Path $env:LOCALAPPDATA 'aiSuited\aisuited.exe'
+            $exe = Join-Path (Join-Path $env:LOCALAPPDATA $nombre) $exeName
             if (Test-Path -LiteralPath $exe) { Write-Host "Programa: $exe" }
         }
-        Write-Host 'Para quitarlo: Configuracion > Aplicaciones > aiSuited (tus manos y tu biblioteca no se borran).'
+        Write-Host "Para quitarlo: Configuracion > Aplicaciones > $nombre (tus manos y tu biblioteca no se borran)."
     }
     finally {
         Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction SilentlyContinue
