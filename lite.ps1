@@ -70,7 +70,11 @@ function Install-AiSuited {
             }
         }
         if (-not $want) { throw "SHA256SUMS no incluye $asset." }
-        $got = (Get-FileHash -LiteralPath $exePath -Algorithm SHA256).Hash.ToLowerInvariant()
+        # SHA-256 con .NET: funciona igual en Windows PowerShell 5.1 y en PowerShell 7.
+        $sha = [Security.Cryptography.SHA256]::Create()
+        $stream = [IO.File]::OpenRead($exePath)
+        try { $got = -join ($sha.ComputeHash($stream) | ForEach-Object { $_.ToString('x2') }) }
+        finally { $stream.Dispose(); $sha.Dispose() }
         if ($got -ne $want) {
             throw "La suma de $asset no coincide (esperada $want, obtenida $got). No se instalo nada."
         }
