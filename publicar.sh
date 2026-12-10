@@ -11,7 +11,7 @@
 set -euo pipefail
 RUN=${1:?indica el número de la ejecución verde de «Compilar y probar la versión»}
 MODO=${2:-}
-TRACKER=fastestShipper/aiSuited
+TRACKER=fastestShipper/aisuited-dev
 AQUI=fastestShipper/aisuited-descargas
 [[ $RUN =~ ^[0-9]+$ ]] || { echo "Número de ejecución no válido" >&2; exit 1; }
 
