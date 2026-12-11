@@ -1,8 +1,8 @@
 #!/bin/sh
 # Instalador de aiSuited para Linux (x86-64).
 #
-#   aiSuited        curl -fsSL https://aisuited.app/install.sh | sh
-#   aiSuited Lite   curl -fsSL https://aisuited.app/lite.sh | sh
+#   aiSuited        curl -fsSL https://aisuited.net/install.sh | sh
+#   aiSuited Lite   curl -fsSL https://aisuited.net/lite.sh | sh
 #
 # aiSuited Lite es la interfaz Ultra Light (sin transparencias ni animaciones) para
 # computadoras con pocos recursos. Lee las mismas manos y calcula las mismas stats.
@@ -12,7 +12,7 @@
 #   Programa  ->  ~/.local/bin/aisuited            (Lite: ~/.local/bin/aisuited-lite)
 #   Menú      ->  ~/.local/share/applications/aisuited.desktop
 # Para quitarlo (tu biblioteca de manos no se toca):
-#   curl -fsSL https://aisuited.app/install.sh | sh -s -- --desinstalar
+#   curl -fsSL https://aisuited.net/install.sh | sh -s -- --desinstalar
 #
 # Variables opcionales:
 #   AISUITED_VERSION   fija una versión, por ejemplo 0.3.0 (por defecto, la última)

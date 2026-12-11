@@ -32,14 +32,14 @@ No se arman a mano. Los compila, los junta y los prueba el flujo **Compilar y pr
 
    `--borrador` la deja como borrador, sin que nadie la vea.
 
-3. Activa los scripts en el servidor de aisuited.app con `activar-scripts.sh X.Y.Z`, que está con los demás scripts de despliegue del servidor. Baja los cuatro scripts de la versión publicada, comprueba sus sumas y los sirve como texto.
+3. Activa los scripts en el servidor de aisuited.net con `activar-scripts.sh X.Y.Z`, que está con los demás scripts de despliegue del servidor. Baja los cuatro scripts de la versión publicada, comprueba sus sumas y los sirve como texto.
 
 `releases/latest` ignora los borradores y las versiones marcadas como «pre-release».
 
 ## Vuelta atrás
 
 - Versión: `gh release edit vX.Y.Z -R fastestShipper/aisuited-descargas --draft=true`. Vuelve a borrador y `releases/latest` apunta otra vez a la anterior. No se borra nada.
-- Scripts en aisuited.app: `VOLVER.sh scripts`, junto a `activar-scripts.sh` en el servidor.
+- Scripts en aisuited.net: `VOLVER.sh scripts`, junto a `activar-scripts.sh` en el servidor.
 
 ## Pruebas de los instaladores en tu equipo
 

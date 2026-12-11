@@ -1,7 +1,7 @@
 # Instalador de aiSuited para Windows (64 bits).
 #
-#   aiSuited        irm https://aisuited.app/install.ps1 | iex
-#   aiSuited Lite   irm https://aisuited.app/lite.ps1 | iex
+#   aiSuited        irm https://aisuited.net/install.ps1 | iex
+#   aiSuited Lite   irm https://aisuited.net/lite.ps1 | iex
 #
 # aiSuited Lite es la interfaz Ultra Light (sin transparencias ni animaciones) para
 # computadoras con pocos recursos. Lee las mismas manos y calcula las mismas stats.

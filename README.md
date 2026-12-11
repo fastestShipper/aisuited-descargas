@@ -2,7 +2,7 @@
 
 aiSuited es un tracker gratuito para estudiar tus propias manos de poker después de jugar.
 Este repositorio reparte los programas ya compilados y sus instaladores. El código fuente
-está disponible en el repositorio del tracker: `git clone https://git.aisuited.app/aisuited`.
+está disponible en el repositorio del tracker: `git clone https://git.aisuited.net/aisuited`.
 
 Hay dos versiones, y cada una se instala por separado (pueden convivir):
 
@@ -30,15 +30,15 @@ En Windows no hace falta ser administrador: se instala solo para tu usuario.
 **Windows (PowerShell)**
 
 ```powershell
-irm https://aisuited.app/install.ps1 | iex     # aiSuited
-irm https://aisuited.app/lite.ps1 | iex        # aiSuited Lite
+irm https://aisuited.net/install.ps1 | iex     # aiSuited
+irm https://aisuited.net/lite.ps1 | iex        # aiSuited Lite
 ```
 
 **Linux (x86-64)**
 
 ```sh
-curl -fsSL https://aisuited.app/install.sh | sh     # aiSuited
-curl -fsSL https://aisuited.app/lite.sh | sh        # aiSuited Lite
+curl -fsSL https://aisuited.net/install.sh | sh     # aiSuited
+curl -fsSL https://aisuited.net/lite.sh | sh        # aiSuited Lite
 ```
 
 **Mac:** todavía no hay versión.
@@ -59,17 +59,17 @@ el comando para tu distribución.
 Fijar una versión:
 
 ```sh
-curl -fsSL https://aisuited.app/install.sh | AISUITED_VERSION=0.3.0 sh
+curl -fsSL https://aisuited.net/install.sh | AISUITED_VERSION=0.3.0 sh
 ```
 ```powershell
-$env:AISUITED_VERSION = '0.3.0'; irm https://aisuited.app/install.ps1 | iex
+$env:AISUITED_VERSION = '0.3.0'; irm https://aisuited.net/install.ps1 | iex
 ```
 
 Quitar aiSuited en Linux (tus manos y tu biblioteca no se borran):
 
 ```sh
-curl -fsSL https://aisuited.app/install.sh | sh -s -- --desinstalar
-curl -fsSL https://aisuited.app/lite.sh | sh -s -- --desinstalar
+curl -fsSL https://aisuited.net/install.sh | sh -s -- --desinstalar
+curl -fsSL https://aisuited.net/lite.sh | sh -s -- --desinstalar
 ```
 
 En Windows se quita desde Configuración › Aplicaciones.
