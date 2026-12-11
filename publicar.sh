@@ -49,8 +49,8 @@ Descarga el instalador de tu sistema (abajo), ábrelo y sigue los pasos. O desde
 
 | | aiSuited | aiSuited Lite |
 |---|---|---|
-| Windows (PowerShell) | \`irm https://aisuited.app/install.ps1 \| iex\` | \`irm https://aisuited.app/lite.ps1 \| iex\` |
-| Linux | \`curl -fsSL https://aisuited.app/install.sh \| sh\` | \`curl -fsSL https://aisuited.app/lite.sh \| sh\` |
+| Windows (PowerShell) | \`irm https://aisuited.net/install.ps1 \| iex\` | \`irm https://aisuited.net/lite.ps1 \| iex\` |
+| Linux | \`curl -fsSL https://aisuited.net/install.sh \| sh\` | \`curl -fsSL https://aisuited.net/lite.sh \| sh\` |
 
 - **Windows 10 y 11 (64 bits):** \`aiSuited-windows-x64-setup.exe\` · \`aiSuited-Lite-windows-x64-setup.exe\`. Se instala solo para tu usuario, sin permisos de administrador. El instalador no está firmado: si Windows muestra «Windows protegió su PC», toca «Más información» y luego «Ejecutar de todas formas».
 - **Ubuntu, Debian, Mint:** \`aiSuited-linux-amd64.deb\` · \`aiSuited-Lite-linux-amd64.deb\`
