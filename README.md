@@ -1,6 +1,6 @@
 # aiSuited — descargas
 
-aiSuited es un tracker gratuito para estudiar tus propias manos de póker después de jugar.
+aiSuited es un tracker gratuito para estudiar tus propias manos de poker después de jugar.
 Este repositorio reparte los programas ya compilados y sus instaladores. El código fuente
 está disponible en el repositorio del tracker: `git clone https://git.aisuited.app/aisuited`.
 

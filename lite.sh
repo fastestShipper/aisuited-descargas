@@ -175,7 +175,7 @@ main() {
                 echo "[Desktop Entry]"
                 echo "Type=Application"
                 echo "Name=$NOMBRE"
-                echo "Comment=Tracker de póker para estudiar tus manos después de jugar"
+                echo "Comment=Tracker de poker para estudiar tus manos después de jugar"
                 echo "Exec=\"$bin_dir/$APP\""
                 [ -z "$icon_line" ] || echo "$icon_line"
                 echo "StartupWMClass=$APP"

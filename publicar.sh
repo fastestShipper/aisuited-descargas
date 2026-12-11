@@ -36,7 +36,7 @@ cat "$dir/ORIGEN.txt"
 
 notas=$dir/../NOTAS-$version.md
 cat > "$notas" <<NOTAS
-aiSuited $version: tracker gratuito para estudiar tus propias manos de póker después de jugar. Funciona sin conexión y no necesita cuenta.
+aiSuited $version: tracker gratuito para estudiar tus propias manos de poker después de jugar. Funciona sin conexión y no necesita cuenta.
 
 Viene en dos versiones, y cada una se instala por separado:
 - **aiSuited**: la interfaz completa, con transparencias y animaciones.
@@ -58,7 +58,7 @@ Descarga el instalador de tu sistema (abajo), ábrelo y sigue los pasos. O desde
 - **Cualquier Linux:** \`aiSuited-linux-x86_64.AppImage\` · \`aiSuited-Lite-linux-x86_64.AppImage\`
 - **Mac:** todavía no hay versión.
 
-Comprueba cualquier descarga con \`SHA256SUMS\` (\`sha256sum -c --ignore-missing SHA256SUMS\`). El código fuente está disponible: \`git clone https://git.aisuited.app/aisuited\`.
+Comprueba cualquier descarga con \`SHA256SUMS\` (\`sha256sum -c --ignore-missing SHA256SUMS\`).
 NOTAS
 
 [ "$MODO" != --solo-bajar ] || { echo "Notas: $notas"; exit 0; }
