@@ -1,27 +1,41 @@
 #!/bin/sh
 # Instalador de aiSuited para Linux (x86-64).
 #
-#   curl -fsSL https://github.com/fastestShipper/aisuited-descargas/releases/latest/download/install.sh | sh
+#   aiSuited        curl -fsSL https://aisuited.app/install.sh | sh
+#   aiSuited Lite   curl -fsSL https://aisuited.app/lite.sh | sh
+#
+# aiSuited Lite es la interfaz Ultra Light (sin transparencias ni animaciones) para
+# computadoras con pocos recursos. Lee las mismas manos y calcula las mismas stats.
+# Las dos se pueden tener instaladas a la vez.
 #
 # No pide contraseña: instala solo en tu carpeta personal.
-#   Programa  ->  ~/.local/bin/aisuited
+#   Programa  ->  ~/.local/bin/aisuited            (Lite: ~/.local/bin/aisuited-lite)
 #   Menú      ->  ~/.local/share/applications/aisuited.desktop
 # Para quitarlo (tu biblioteca de manos no se toca):
-#   curl -fsSL https://github.com/fastestShipper/aisuited-descargas/releases/latest/download/install.sh | sh -s -- --desinstalar
+#   curl -fsSL https://aisuited.app/install.sh | sh -s -- --desinstalar
 #
 # Variables opcionales:
-#   AISUITED_VERSION   fija una versión, por ejemplo 0.2.4 (por defecto, la última)
+#   AISUITED_VERSION   fija una versión, por ejemplo 0.3.0 (por defecto, la última)
 #   AISUITED_BIN_DIR   carpeta del programa (por defecto ~/.local/bin)
 #   AISUITED_BASE_URL  carpeta con los archivos de la versión (para pruebas o un espejo)
+#
+# Los archivos se descargan de https://github.com/fastestShipper/aisuited-descargas/releases
+# y se comprueban con su suma SHA-256 antes de instalar nada.
 #
 # Todo vive dentro de main() para que un guion cortado a medias no ejecute nada.
 
 set -eu
 
+# La única diferencia entre install.sh y lite.sh es esta línea (lite.sh sale de generar-lite.sh).
+EDICION="aisuited"
+
 REPO="fastestShipper/aisuited-descargas"
-APP="aisuited"
-ASSET_BIN="aiSuited-linux-x86_64"
-ASSET_ICON="aiSuited-icon.png"
+case $EDICION in
+    lite) APP="aisuited-lite"; NOMBRE="aiSuited Lite"; GUION="lite.sh"
+          ASSET_BIN="aiSuited-Lite-linux-x86_64"; ASSET_ICON="aiSuited-Lite-icon.png" ;;
+    *)    APP="aisuited"; NOMBRE="aiSuited"; GUION="install.sh"
+          ASSET_BIN="aiSuited-linux-x86_64"; ASSET_ICON="aiSuited-icon.png" ;;
+esac
 
 say()  { printf '%s\n' "$*"; }
 warn() { printf 'Aviso: %s\n' "$*" >&2; }
@@ -87,7 +101,7 @@ uninstall() {
     if command -v update-desktop-database >/dev/null 2>&1; then
         update-desktop-database "$data_dir/applications" >/dev/null 2>&1 || true
     fi
-    say "aiSuited se quitó de $bin_dir y del menú."
+    say "$NOMBRE se quitó de $bin_dir y del menú."
     say "Tus manos y tu biblioteca no se borraron."
 }
 
@@ -102,12 +116,12 @@ main() {
 
     case "$(uname -s)" in
         Linux)  ;;
-        Darwin) fail "todavía no hay versión de aiSuited para Mac." ;;
+        Darwin) fail "todavía no hay versión de $NOMBRE para Mac." ;;
         *)      fail "este instalador es para Linux. En Windows usa el comando de PowerShell (irm ... | iex)." ;;
     esac
     case "$(uname -m)" in
         x86_64|amd64) ;;
-        *) fail "por ahora aiSuited solo existe para Linux x86-64 (tu equipo es $(uname -m))." ;;
+        *) fail "por ahora $NOMBRE solo existe para Linux x86-64 (tu equipo es $(uname -m))." ;;
     esac
 
     if [ -n "${AISUITED_BASE_URL:-}" ]; then
@@ -128,7 +142,7 @@ main() {
     tmp=$(mktemp -d 2>/dev/null || mktemp -d -t aisuited) || fail "no pude crear una carpeta temporal."
     trap 'rm -rf "$tmp"' EXIT INT TERM HUP
 
-    say "Descargando aiSuited..."
+    say "Descargando $NOMBRE..."
     fetch "$base/SHA256SUMS" "$tmp/SHA256SUMS" || fail "no pude descargar $base/SHA256SUMS"
     fetch "$base/$ASSET_BIN" "$tmp/$ASSET_BIN" || fail "no pude descargar $base/$ASSET_BIN"
     verify "$tmp/$ASSET_BIN" "$ASSET_BIN" "$tmp/SHA256SUMS"
@@ -160,8 +174,8 @@ main() {
             {
                 echo "[Desktop Entry]"
                 echo "Type=Application"
-                echo "Name=aiSuited"
-                echo "Comment=Tracker de póker para estudiar tus manos después de jugar"
+                echo "Name=$NOMBRE"
+                echo "Comment=Tracker de poker para estudiar tus manos después de jugar"
                 echo "Exec=\"$bin_dir/$APP\""
                 [ -z "$icon_line" ] || echo "$icon_line"
                 echo "StartupWMClass=$APP"
@@ -175,7 +189,7 @@ main() {
     esac
 
     say ""
-    say "aiSuited quedó instalado en $bin_dir/$APP"
+    say "$NOMBRE quedó instalado en $bin_dir/$APP"
     say "Ábrelo desde el menú de aplicaciones o escribe: $APP"
 
     case ":${PATH:-}:" in
