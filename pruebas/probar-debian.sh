@@ -19,6 +19,8 @@ chmod -R a+rX "$work"
   elif command -v dnf >/dev/null; then command -v curl >/dev/null || dnf install -y -q curl >/dev/null; fi
   head -n 2 /etc/os-release; ls -l /bin/sh
   export HOME=/root AISUITED_BASE_URL=file:///fix
+  AISUITED_MANIFEST_SHA256=$(sha256sum /fix/SHA256SUMS | cut -d" " -f1)
+  export AISUITED_MANIFEST_SHA256
   sh /fix/install.sh
   sh /fix/lite.sh
   echo "--- programas instalados:"; ls -l /root/.local/bin/aisuited /root/.local/bin/aisuited-lite

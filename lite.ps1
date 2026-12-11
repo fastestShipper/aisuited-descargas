@@ -28,6 +28,8 @@ function Install-AiSuited {
     # La unica diferencia entre install.ps1 y lite.ps1 es esta linea (lite.ps1 sale de generar-lite.sh).
     $edicion = 'lite'
 
+    $AISUITED_BUILD_VERSION = '0.3.2'
+    $AISUITED_BUILD_DIGEST = ''
     $repo = 'fastestShipper/aisuited-descargas'
     if ($edicion -eq 'lite') {
         $nombre = 'aiSuited Lite'; $asset = 'aiSuited-Lite-windows-x64-setup.exe'; $exeName = 'aisuited-lite.exe'
@@ -42,14 +44,22 @@ function Install-AiSuited {
         throw "$nombre necesita un Windows de 64 bits."
     }
 
-    if ($env:AISUITED_BASE_URL) {
-        $base = $env:AISUITED_BASE_URL.TrimEnd('/')
-    } elseif ($env:AISUITED_VERSION) {
-        $v = $env:AISUITED_VERSION.TrimStart('v')
-        if ($v -notmatch '^[0-9A-Za-z._-]+$') { throw "AISUITED_VERSION no es valida: $($env:AISUITED_VERSION)" }
-        $base = "https://github.com/$repo/releases/download/v$v"
+    $v = if ($env:AISUITED_VERSION) { $env:AISUITED_VERSION -replace '^v', '' } else { $AISUITED_BUILD_VERSION }
+    if ($v -notmatch '^[0-9A-Za-z._-]+$') { throw 'AISUITED_VERSION no es valida.' }
+    $base = if ($env:AISUITED_BASE_URL) { $env:AISUITED_BASE_URL.TrimEnd('/') } else { "https://github.com/$repo/releases/download/v$v" }
+    $manifest = 'SHA256SUMS'
+    if ($env:AISUITED_BASE_URL -and $env:AISUITED_MANIFEST_SHA256) {
+        $pin = $env:AISUITED_MANIFEST_SHA256
+    } elseif ($v -eq $AISUITED_BUILD_VERSION -and $AISUITED_BUILD_DIGEST) {
+        $manifest = 'PAQUETES.sha256'
+        $pin = $AISUITED_BUILD_DIGEST
     } else {
-        $base = "https://github.com/$repo/releases/latest/download"
+        $historic = @{
+            '0.3.0' = '2522e4b9e442178daaa943e9ec75ab056b70436a0976e57e94fc3d1b8467a2e6'
+            '0.3.1' = 'b1f1bd0558bed532d5c3d39cd5c4c57fc1dc73c89c67ba6de6561dfd916346f2'
+            '0.3.2' = '66154501e5765191c144936b180715916301dddd11edef8c34b547415fa71271'
+        }
+        $pin = $historic[$v]
     }
 
     $tmp = Join-Path ([IO.Path]::GetTempPath()) ('aisuited-' + [guid]::NewGuid().ToString('N'))
@@ -59,7 +69,14 @@ function Install-AiSuited {
         $exePath  = Join-Path $tmp $asset
 
         Write-Host "Descargando $nombre..."
-        Invoke-WebRequest -Uri "$base/SHA256SUMS" -OutFile $sumsPath -UseBasicParsing
+        Invoke-WebRequest -Uri "$base/$manifest" -OutFile $sumsPath -UseBasicParsing
+        if ($pin) {
+            if ((Get-FileHash -LiteralPath $sumsPath -Algorithm SHA256).Hash -ne $pin) { throw 'La huella del manifiesto no coincide.' }
+        } else {
+            $gh = Get-Command gh -CommandType Application -ErrorAction Stop
+            & $gh.Source attestation verify $sumsPath -R fastestShipper/aisuited --signer-workflow fastestShipper/aisuited/.github/workflows/version.yml --source-ref "refs/tags/v$v" --deny-self-hosted-runners
+            if ($LASTEXITCODE -ne 0) { throw 'Procedencia sin confirmar.' }
+        }
         Invoke-WebRequest -Uri "$base/$asset" -OutFile $exePath -UseBasicParsing
 
         $want = $null

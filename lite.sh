@@ -29,6 +29,8 @@ set -eu
 # La única diferencia entre install.sh y lite.sh es esta línea (lite.sh sale de generar-lite.sh).
 EDICION="lite"
 
+AISUITED_BUILD_VERSION='0.3.2'
+AISUITED_BUILD_DIGEST=''
 REPO="fastestShipper/aisuited-descargas"
 case $EDICION in
     lite) APP="aisuited-lite"; NOMBRE="aiSuited Lite"; GUION="lite.sh"
@@ -124,16 +126,26 @@ main() {
         *) fail "por ahora $NOMBRE solo existe para Linux x86-64 (tu equipo es $(uname -m))." ;;
     esac
 
-    if [ -n "${AISUITED_BASE_URL:-}" ]; then
-        base=${AISUITED_BASE_URL%/}
-    elif [ -n "${AISUITED_VERSION:-}" ]; then
-        _v=${AISUITED_VERSION#v}
-        case $_v in
-            ""|*[!0-9A-Za-z._-]*) fail "AISUITED_VERSION no es válida: $AISUITED_VERSION" ;;
-        esac
-        base="https://github.com/$REPO/releases/download/v$_v"
+    version=${AISUITED_VERSION:-$AISUITED_BUILD_VERSION}
+    version=${version#v}
+    case "$version" in
+        ""|*[!0-9A-Za-z._-]*) fail "AISUITED_VERSION no es válida." ;;
+    esac
+    base=${AISUITED_BASE_URL:-https://github.com/$REPO/releases/download/v$version}
+    base=${base%/}
+    manifest=SHA256SUMS
+    if [ -n "${AISUITED_BASE_URL:-}" ] && [ -n "${AISUITED_MANIFEST_SHA256:-}" ]; then
+        pin=$AISUITED_MANIFEST_SHA256
+    elif [ "$version" = "$AISUITED_BUILD_VERSION" ] && [ -n "$AISUITED_BUILD_DIGEST" ]; then
+        manifest=PAQUETES.sha256
+        pin=$AISUITED_BUILD_DIGEST
     else
-        base="https://github.com/$REPO/releases/latest/download"
+        case "$version" in
+            0.3.0) pin=2522e4b9e442178daaa943e9ec75ab056b70436a0976e57e94fc3d1b8467a2e6 ;;
+            0.3.1) pin=b1f1bd0558bed532d5c3d39cd5c4c57fc1dc73c89c67ba6de6561dfd916346f2 ;;
+            0.3.2) pin=66154501e5765191c144936b180715916301dddd11edef8c34b547415fa71271 ;;
+            *) pin= ;;
+        esac
     fi
 
     bin_dir=${AISUITED_BIN_DIR:-${XDG_BIN_HOME:-$HOME/.local/bin}}
@@ -143,7 +155,15 @@ main() {
     trap 'rm -rf "$tmp"' EXIT INT TERM HUP
 
     say "Descargando $NOMBRE..."
-    fetch "$base/SHA256SUMS" "$tmp/SHA256SUMS" || fail "no pude descargar $base/SHA256SUMS"
+    fetch "$base/$manifest" "$tmp/SHA256SUMS" || fail "no pude descargar $base/$manifest"
+    if [ -n "$pin" ]; then
+        [ "$(sha256_of "$tmp/SHA256SUMS")" = "$pin" ] || fail "la huella del manifiesto no coincide."
+    else
+        command -v gh >/dev/null || fail "Usa el instalador oficial de esa versión o instala GitHub CLI para verificar su procedencia."
+        gh attestation verify "$tmp/SHA256SUMS" -R fastestShipper/aisuited \
+            --signer-workflow fastestShipper/aisuited/.github/workflows/version.yml \
+            --source-ref "refs/tags/v$version" --deny-self-hosted-runners || fail "procedencia sin confirmar."
+    fi
     fetch "$base/$ASSET_BIN" "$tmp/$ASSET_BIN" || fail "no pude descargar $base/$ASSET_BIN"
     verify "$tmp/$ASSET_BIN" "$ASSET_BIN" "$tmp/SHA256SUMS"
 

@@ -79,6 +79,8 @@ Los mismos scripts están en cada versión publicada, por si prefieres bajarlos 
 
 ## Comprobar a mano
 
+El instalador servido por aisuited.net lleva la huella de los paquetes de su versión. Ante una discrepancia, se detiene antes de instalar. Al usar un espejo de pruebas, `AISUITED_MANIFEST_SHA256` admite una huella obtenida de una fuente de confianza.
+
 Cada versión trae `SHA256SUMS`. Para revisar un archivo descargado:
 
 ```sh

@@ -10,10 +10,13 @@ Una versión son estos archivos, **con estos nombres exactos**: los instaladores
 | `aiSuited-linux-x86_64.rpm` | `aiSuited-Lite-linux-x86_64.rpm` | paquete para Fedora y openSUSE |
 | `aiSuited-linux-x86_64.AppImage` | `aiSuited-Lite-linux-x86_64.AppImage` | para cualquier Linux, sin instalar |
 | `aiSuited-icon.png` | `aiSuited-Lite-icon.png` | ícono del menú de Linux (512 × 512) |
-| `install.sh`, `install.ps1` | `lite.sh`, `lite.ps1` | los scripts de este repo, sin cambios |
+| `install.sh`, `install.ps1` | `lite.sh`, `lite.ps1` | los scripts de este repo con la versión y la huella de los paquetes fijadas por el CI |
+| `PAQUETES.sha256` | | sumas de los binarios e iconos que comprueban los instaladores |
 | `SHA256SUMS` | | sumas de todo lo anterior |
 
-No se arman a mano. Los compila, los junta y los prueba el flujo **Compilar y probar la versión** (`.github/workflows/version.yml`) del repositorio del tracker. Ese flujo corre con cada push a una rama `lanzamiento/**`, y también se puede lanzar a mano. Toma los scripts de la rama de este repo que tenga el mismo nombre (si no existe, de `main`) y prueba:
+No se arman a mano. Los compila, los junta y los prueba el flujo **Compilar y probar la versión** (`.github/workflows/version.yml`) del repositorio del tracker. Las versiones distribuibles se compilan en el repositorio público `fastestShipper/aisuited` al subir una etiqueta `vX.Y.Z`. Antes de etiquetar, registra el commit público revisado de los instaladores en `.github/descargas-revision` del tracker. El CI firma la procedencia de `SHA256SUMS` tras pasar las pruebas. Los scripts empaquetados llevan la huella de `PAQUETES.sha256`. Para pruebas locales con un espejo se admite la huella del manifiesto de la fixture mediante `AISUITED_MANIFEST_SHA256`.
+
+El flujo también corre con cada push a una rama `lanzamiento/**`, y también se puede lanzar a mano. Toma los scripts de la rama de este repo que tenga el mismo nombre (si no existe, de `main`) y prueba:
 
 - las sumas;
 - `pruebas/probar.sh`, `probar-ps.sh` y `probar-debian.sh` (Debian 12, Ubuntu 24.04 y Fedora 41), con los binarios reales;
@@ -38,7 +41,7 @@ No se arman a mano. Los compila, los junta y los prueba el flujo **Compilar y pr
 
 ## Vuelta atrás
 
-- Versión: `gh release edit vX.Y.Z -R fastestShipper/aisuited-descargas --draft=true`. Vuelve a borrador y `releases/latest` apunta otra vez a la anterior. No se borra nada.
+- Versión: `gh release edit vVERSION_ANTERIOR -R fastestShipper/aisuited-descargas --latest`. Reactiva también los scripts web de la versión anterior para que vuelvan a instalar sus paquetes verificados. No se borra nada.
 - Scripts en aisuited.net: `VOLVER.sh scripts`, junto a `activar-scripts.sh` en el servidor.
 
 ## Pruebas de los instaladores en tu equipo

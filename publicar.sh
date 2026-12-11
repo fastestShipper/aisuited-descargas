@@ -6,31 +6,36 @@
 #   ./publicar.sh RUN_ID --borrador   igual, pero la deja como borrador (no la ve nadie; releases/latest no cambia)
 #   ./publicar.sh RUN_ID --solo-bajar deja la carpeta lista y no toca GitHub
 #
-# Vuelta atrás (sin borrar nada):  gh release edit vX.Y.Z -R fastestShipper/aisuited-descargas --draft=true
-#   La versión vuelve a borrador; releases/latest apunta otra vez a la anterior.
+# Si hace falta retirar la recomendación, marca como latest una versión anterior verificada.
 set -euo pipefail
 RUN=${1:?indica el número de la ejecución verde de «Compilar y probar la versión»}
 MODO=${2:-}
-TRACKER=fastestShipper/aisuited-dev
+TRACKER=fastestShipper/aisuited
 AQUI=fastestShipper/aisuited-descargas
 [[ $RUN =~ ^[0-9]+$ ]] || { echo "Número de ejecución no válido" >&2; exit 1; }
 
-estado=$(gh run view "$RUN" -R "$TRACKER" --json status,conclusion,workflowName,headBranch,headSha \
-    --jq '[.status,.conclusion,.workflowName,.headBranch,.headSha]|join(" ")')
-read -r st concl flujo_y_rama <<<"$estado"
-echo "Ejecución $RUN: $estado"
-[ "$st" = completed ] && [ "$concl" = success ] || { echo "La ejecución no terminó en verde: no se publica." >&2; exit 1; }
-case $estado in *"Compilar y probar la versión"*) ;; *) echo "No es el flujo «Compilar y probar la versión»." >&2; exit 1 ;; esac
-
+case "$MODO" in ""|--borrador|--solo-bajar) ;; *) echo "Opción desconocida: $MODO" >&2; exit 2 ;; esac
+run=$(gh api "repos/$TRACKER/actions/runs/$RUN")
+jq -e '.conclusion == "success" and .status == "completed" and .event == "push"
+       and .path == ".github/workflows/version.yml"' <<<"$run" >/dev/null || {
+    echo "Se requiere una compilación pública terminada y aprobada." >&2; exit 1;
+}
+commit=$(jq -r .head_sha <<<"$run")
 nombre=$(gh api "repos/$TRACKER/actions/runs/$RUN/artifacts" --jq '.artifacts[].name' | grep -E '^version-[0-9]+\.[0-9]+\.[0-9]+$')
-version=${nombre#version-}
+[[ $nombre =~ ^version-([0-9]+\.[0-9]+\.[0-9]+)$ ]] || { echo "Artefacto de versión ambiguo." >&2; exit 1; }
+version=${BASH_REMATCH[1]}
+tag="v$version"
+tag_commit=$(gh api "repos/$TRACKER/commits/$tag" --jq .sha)
+comparacion=$(gh api "repos/$TRACKER/compare/$commit...main" --jq .status)
+[[ $comparacion == ahead || $comparacion == identical ]] || { echo "El commit de la etiqueta debe estar en main." >&2; exit 1; }
+[[ $tag_commit == "$commit" ]] || { echo "El commit del CI difiere de la etiqueta pública." >&2; exit 1; }
 dir=$(pwd)/aiSuited-$version
 [ ! -e "$dir" ] || { echo "Ya existe $dir: muévelo antes de volver a bajar." >&2; exit 1; }
 gh run download "$RUN" -R "$TRACKER" -n "$nombre" -D "$dir"
+gh attestation verify "$dir/SHA256SUMS" -R "$TRACKER" \
+    --signer-workflow "$TRACKER/.github/workflows/version.yml" --source-ref "refs/tags/$tag" \
+    --source-digest "$commit" --deny-self-hosted-runners
 (cd "$dir" && sha256sum -c --quiet SHA256SUMS) || { echo "Las sumas no coinciden: no se publica." >&2; exit 1; }
-for f in install.sh install.ps1 lite.sh lite.ps1; do
-    cmp -s "$dir/$f" "$f" || echo "Aviso: $f de la versión es distinto del de esta rama de aisuited-descargas."
-done
 echo "Versión $version lista en $dir"
 cat "$dir/ORIGEN.txt"
 
@@ -52,7 +57,7 @@ Descarga el instalador de tu sistema (abajo), ábrelo y sigue los pasos. O desde
 | Windows (PowerShell) | \`irm https://aisuited.net/install.ps1 \| iex\` | \`irm https://aisuited.net/lite.ps1 \| iex\` |
 | Linux | \`curl -fsSL https://aisuited.net/install.sh \| sh\` | \`curl -fsSL https://aisuited.net/lite.sh \| sh\` |
 
-- **Windows 10 y 11 (64 bits):** \`aiSuited-windows-x64-setup.exe\` · \`aiSuited-Lite-windows-x64-setup.exe\`. Se instala solo para tu usuario, sin permisos de administrador. El instalador no está firmado: si Windows muestra «Windows protegió su PC», toca «Más información» y luego «Ejecutar de todas formas».
+- **Windows 10 y 11 (64 bits):** \`aiSuited-windows-x64-setup.exe\` · \`aiSuited-Lite-windows-x64-setup.exe\`. Se instala solo para tu usuario, sin permisos de administrador. Comprueba la procedencia del instalador antes de abrirlo.
 - **Ubuntu, Debian, Mint:** \`aiSuited-linux-amd64.deb\` · \`aiSuited-Lite-linux-amd64.deb\`
 - **Fedora, openSUSE:** \`aiSuited-linux-x86_64.rpm\` · \`aiSuited-Lite-linux-x86_64.rpm\`
 - **Cualquier Linux:** \`aiSuited-linux-x86_64.AppImage\` · \`aiSuited-Lite-linux-x86_64.AppImage\`
@@ -65,7 +70,6 @@ NOTAS
 archivos=()
 while read -r _ f; do archivos+=("$dir/${f#\*}"); done < "$dir/SHA256SUMS"
 archivos+=("$dir/SHA256SUMS")
-extra=(); [ "$MODO" != --borrador ] || extra=(--draft)
-gh release create "v$version" -R "$AQUI" --title "aiSuited $version" --notes-file "$notas" --target main "${extra[@]}" "${archivos[@]}"
-echo "Publicada: https://github.com/$AQUI/releases/tag/v$version"
-echo "Vuelta atrás: gh release edit v$version -R $AQUI --draft=true"
+gh release create "$tag" -R "$AQUI" --draft --title "aiSuited $version" --notes-file "$notas" --target main "${archivos[@]}"
+if [[ $MODO != --borrador ]]; then gh release edit "$tag" -R "$AQUI" --draft=false; fi
+echo "https://github.com/$AQUI/releases/tag/$tag"

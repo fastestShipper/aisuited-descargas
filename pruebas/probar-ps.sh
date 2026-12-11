@@ -46,6 +46,8 @@ function Correr {  # ejecuta como lo haría el usuario: irm | iex
     catch { $global:err = $_.Exception.Message }
 }
 $env:OS = 'Windows_NT'; $env:AISUITED_BASE_URL = $Url
+$pinOriginal = (Get-FileHash "$Rel/SHA256SUMS").Hash
+$env:AISUITED_MANIFEST_SHA256 = $pinOriginal
 $sumsOriginal = Get-Content -LiteralPath "$Rel/SHA256SUMS" -Raw
 
 Write-Host '1. Instalacion normal (irm | iex)'
@@ -64,18 +66,29 @@ Check 'falla y dice que no coincide' ($err -match 'no coincide')
 Check 'no ejecuto el instalador' (-not $SP_ran)
 Check 'no deja carpetas temporales' (-not (Get-ChildItem "$Work/tmp" -Filter 'aisuited-*' -ErrorAction SilentlyContinue))
 
+Move-Item "$Rel/$Asset" "$Work/original.exe"
+[IO.File]::WriteAllText("$Rel/$Asset", "Otro instalador de prueba")
+$otro = (Get-FileHash "$Rel/$Asset").Hash.ToLowerInvariant()
+[IO.File]::WriteAllText("$Rel/SHA256SUMS", "$otro  $Asset`n")
+Correr
+Check 'rechaza otro paquete con sumas coherentes' (($err -match 'no coincide') -and (-not $SP_ran))
+Move-Item -Force "$Work/original.exe" "$Rel/$Asset"
+
 Write-Host '3. SHA256SUMS con CRLF, marca * y mayusculas'
 $h = ($sumsOriginal -split '\s+')[0].ToUpper()
 [IO.File]::WriteAllText("$Rel/SHA256SUMS", "$h *$Asset`r`n")
+$env:AISUITED_MANIFEST_SHA256 = (Get-FileHash "$Rel/SHA256SUMS").Hash
 Correr
 Check 'lo acepta' (($null -eq $err) -and $SP_ran)
 
 Write-Host '4. SHA256SUMS sin el archivo'
 [IO.File]::WriteAllText("$Rel/SHA256SUMS", ("0" * 64) + "  otro.exe`n")
+$env:AISUITED_MANIFEST_SHA256 = (Get-FileHash "$Rel/SHA256SUMS").Hash
 Correr
 Check 'falla: no incluye el archivo' ($err -match 'no incluye')
 Check 'no ejecuto el instalador' (-not $SP_ran)
 [IO.File]::WriteAllText("$Rel/SHA256SUMS", $sumsOriginal)
+$env:AISUITED_MANIFEST_SHA256 = $pinOriginal
 
 Write-Host '5. El instalador falla (codigo 1603)'
 $env:FAKE_INSTALLER_EXIT = '1603'; Correr; Remove-Item Env:FAKE_INSTALLER_EXIT

@@ -25,9 +25,10 @@ if [ "$EDICION_PRUEBA" = juntas ]; then
     printf '#!/bin/sh\necho normal\n' > "$rel/aiSuited-linux-x86_64"; printf '#!/bin/sh\necho lite\n' > "$rel/aiSuited-Lite-linux-x86_64"
     printf 'png' > "$rel/aiSuited-icon.png"; printf 'png-lite' > "$rel/aiSuited-Lite-icon.png"
     ( cd "$rel" && sha256sum aiSuited-linux-x86_64 aiSuited-Lite-linux-x86_64 aiSuited-icon.png aiSuited-Lite-icon.png > SHA256SUMS )
+    pin=$(sha256sum "$rel/SHA256SUMS" | cut -d" " -f1)
     h="$work/home"; mkdir -p "$h"
-    env -i HOME="$h" PATH="$PATH" AISUITED_BASE_URL="file://$rel" sh "$aqui/install.sh" >/dev/null 2>&1
-    env -i HOME="$h" PATH="$PATH" AISUITED_BASE_URL="file://$rel" sh "$aqui/lite.sh" >"$work/out" 2>&1
+    env -i HOME="$h" PATH="$PATH" AISUITED_MANIFEST_SHA256="$pin" AISUITED_BASE_URL="file://$rel" sh "$aqui/install.sh" >/dev/null 2>&1
+    env -i HOME="$h" PATH="$PATH" AISUITED_MANIFEST_SHA256="$pin" AISUITED_BASE_URL="file://$rel" sh "$aqui/lite.sh" >"$work/out" 2>&1
     check "conviven los dos programas" bash -c "[ \"\$('$h/.local/bin/aisuited')\" = normal ] && [ \"\$('$h/.local/bin/aisuited-lite')\" = lite ]"
     check "dos entradas de menú con su nombre" bash -c "grep -qx 'Name=aiSuited' '$h/.local/share/applications/aisuited.desktop' && grep -qx 'Name=aiSuited Lite' '$h/.local/share/applications/aisuited-lite.desktop'"
     check "dos iconos distintos" bash -c "[ \"\$(cat '$h/.local/share/icons/hicolor/512x512/apps/aisuited-lite.png')\" = png-lite ] && [ \"\$(cat '$h/.local/share/icons/hicolor/512x512/apps/aisuited.png')\" = png ]"
@@ -61,6 +62,7 @@ PY
 cp "$aqui/$GUION" "$rel/$GUION"
 ( cd "$rel" && sha256sum $BIN $ICON > SHA256SUMS )
 
+pin=$(sha256sum "$rel/SHA256SUMS" | cut -d" " -f1)
 port=$(python3 -I -c 'import socket;s=socket.socket();s.bind(("127.0.0.1",0));print(s.getsockname()[1])')
 python3 -I -m http.server "$port" --bind 127.0.0.1 --directory "$rel" >/dev/null 2>&1 & srv=$!
 url="http://127.0.0.1:$port"
@@ -74,7 +76,7 @@ check() { # check "descripción" comando...
 nuevo_home() { h="$work/h$RANDOM"; mkdir -p "$h"; echo "$h"; }
 instalar() { # instalar HOME [args de sh]  (salida en $work/out)
     local h=$1; shift
-    curl -fsSL "$url/$GUION" | env -i HOME="$h" TMPDIR="$work/tmp" PATH="${PATHX:-$PATH}" AISUITED_BASE_URL="$url" sh -s -- "$@" >"$work/out" 2>&1
+    curl -fsSL "$url/$GUION" | env -i HOME="$h" TMPDIR="$work/tmp" PATH="${PATHX:-$PATH}" AISUITED_MANIFEST_SHA256="$pin" AISUITED_BASE_URL="$url" sh -s -- "$@" >"$work/out" 2>&1
 }
 
 echo "1. Instalación normal (curl | sh)"
@@ -100,6 +102,17 @@ check "falla (código distinto de 0)" test $rc -ne 0
 check "avisa que no coincide" grep -q "no coincide" "$work/out"
 check "no deja el programa" test ! -e "$h2/.local/bin/$APP"
 check "no deja entrada de menú" test ! -e "$h2/.local/share/applications/$APP.desktop"
+cp "$work/SHA256SUMS.bak" "$rel/SHA256SUMS"
+
+# El espejo cambia el archivo y recalcula su manifiesto. La huella elegida
+# al preparar la prueba sigue siendo la original.
+cp "$rel/$BIN" "$work/original-bin"
+printf 'paquete de otra compilación' > "$rel/$BIN"
+(cd "$rel" && sha256sum "$BIN" "$ICON" > SHA256SUMS)
+h_alterado=$(nuevo_home); instalar "$h_alterado"; rc=$?
+check "rechaza otro paquete aun con sumas coherentes" test $rc -ne 0
+check "conserva el destino sin instalar" test ! -f "$h_alterado/.local/bin/$APP"
+mv "$work/original-bin" "$rel/$BIN"
 cp "$work/SHA256SUMS.bak" "$rel/SHA256SUMS"
 
 echo "4. Archivo que falta en el servidor"
@@ -143,7 +156,7 @@ for sh in bash dash busybox; do
     command -v "$sh" >/dev/null 2>&1 || continue
     if [ "$sh" = busybox ]; then cmd="busybox sh"; else cmd=$sh; fi
     hh=$(nuevo_home)
-    env -i HOME="$hh" PATH="$PATH" AISUITED_BASE_URL="$url" $cmd "$aqui/$GUION" >"$work/out" 2>&1
+    env -i HOME="$hh" PATH="$PATH" AISUITED_MANIFEST_SHA256="$pin" AISUITED_BASE_URL="$url" $cmd "$aqui/$GUION" >"$work/out" 2>&1
     check "$sh" cmp -s "$hh/.local/bin/$APP" "$rel/$BIN"
 done
 
